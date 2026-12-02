@@ -28,8 +28,6 @@ h1, h2, h3, h4 {
     letter-spacing: -0.2px;
 }
 
-/* ---------- Шапка ---------- */
-
 .site-header {
     flex-shrink: 0;
     display: flex;
@@ -106,8 +104,6 @@ main {
     margin: 0 auto;
     padding: 0 24px 72px;
 }
-
-/* ---------- Hero ---------- */
 
 .hero {
     position: relative;
@@ -259,8 +255,6 @@ main {
     color: #ffffff;
 }
 
-/* ---------- О заведении ---------- */
-
 .about-section {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -344,7 +338,6 @@ main {
     color: #1f2d1a;
 }
 
-/* ---------- Заголовки страниц ---------- */
 
 .page-head {
     padding: 48px 0 28px;
@@ -361,8 +354,6 @@ main {
     color: #556b4a;
     max-width: 620px;
 }
-
-/* ---------- Кнопки категорий ---------- */
 
 .menu-tabs {
     display: flex;
@@ -435,8 +426,6 @@ main {
     font-size: 13px;
     margin-top: 12px;
 }
-
-/* ---------- Категории-табы и пикер в форме заказа ---------- */
 
 .cat-tabs {
     display: flex;
@@ -535,7 +524,6 @@ main {
     outline: none;
 }
 
-/* ---------- Корзина ---------- */
 
 .cart-box {
     margin-top: 20px;
@@ -605,7 +593,6 @@ main {
 }
 .btn-link:hover { color: #1b5e20; }
 
-/* ---------- Форма заказа ---------- */
 
 .order-form {
     display: flex;
@@ -703,9 +690,6 @@ main {
     color: #8fa383;
 }
 
-/* =================================================================
-   АДАПТИВ: 768px
-   ================================================================= */
 
 @media (max-width: 768px) {
 
@@ -762,7 +746,7 @@ main {
 
     .menu-tabs {
         justify-content: flex-start;
-        top: 106px;
+        top: 56px;
         overflow-x: auto;
         flex-wrap: nowrap;
         -webkit-overflow-scrolling: touch;
@@ -802,9 +786,6 @@ main {
     }
 }
 
-/* =================================================================
-   АДАПТИВ: 375px
-   ================================================================= */
 
 @media (max-width: 375px) {
 
@@ -843,7 +824,7 @@ main {
     .about-text h2 { font-size: 18px; }
     .about-text p { font-size: 14px; }
 
-    .menu-tabs { top: 92px; }
+    .menu-tabs { top: 52px; }
     .menu-tab {
         padding: 9px 12px;
         font-size: 12px;
