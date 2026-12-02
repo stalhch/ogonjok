@@ -1,11 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@font-face {
+    font-family: 'Marmelad';
+    src: url(./fonts/Marmelad-Regular.ttf);
+}
+
+@font-face {
+    font-family: 'SourceSerifPro';
+    src: url(./fonts/SourceSerifPro-Regular.ttf);
+}
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
     background: #f7faf5;
     color: #1f2d1a;
-    font-family: 'Manrope', 'Segoe UI', Arial, sans-serif;
+    font-family: 'Marmelad';
     font-size: 16px;
     line-height: 1.55;
 }
@@ -23,7 +31,7 @@ a:hover { color: #2e7d32; }
 img { display: block; max-width: 100%; }
 
 h1, h2, h3, h4 {
-    font-family: 'Golos Text', 'Manrope', Arial, sans-serif;
+    font-family: 'SourceSerifPro';
     font-weight: 700;
     letter-spacing: -0.2px;
 }
