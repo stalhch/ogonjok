@@ -8,6 +8,11 @@
     src: url(./fonts/SourceSerifPro-Regular.ttf);
 }
 
+@font-face {
+    font-family: 'Briem_Hand';
+    src: url(./fonts/BriemHand-Regular.ttf);
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
@@ -162,7 +167,7 @@ main {
 }
 
 .hero-content h1 {
-    font-family: 'Golos Text', 'Manrope', Arial, sans-serif;
+    font-family: 'Briem_Hand';
     font-size: 52px;
     line-height: 1.08;
     font-weight: 700;
