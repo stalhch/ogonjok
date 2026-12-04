@@ -191,8 +191,6 @@ main {
     font-size: 14px;
 }
 
-/* ---------- Секции ---------- */
-
 .menu-section {
     padding: 44px 0;
 }
@@ -304,7 +302,7 @@ main {
 .fact {
     display: flex;
     gap: 10px;
-    align-items: baseline;
+    align-items: center;
     padding: 10px 0;
     font-size: 14px;
     color: #1f2d1a;
@@ -664,8 +662,6 @@ main {
     color: #8fa383;
 }
 
-/* ---------- Подвал ---------- */
-
 .site-footer {
     flex-shrink: 0;
     background: #1f2d1a;
@@ -893,7 +889,9 @@ main {
         gap: 18px;
         padding: 0;
     }
-    .site-footer { padding: 24px 14px 12px; }
+    .site-footer { padding: 24px 14px 12px; 
+                 display:flex;
+                 justify-content: center;}
     .footer-bottom {
         padding: 12px 0 0;
         margin-top: 18px;
