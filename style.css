@@ -889,9 +889,7 @@ main {
         gap: 18px;
         padding: 0;
     }
-    .site-footer { padding: 24px 14px 12px; 
-                 display:flex;
-                 justify-content: center;}
+    .site-footer { padding: 24px 14px 12px; }
     .footer-bottom {
         padding: 12px 0 0;
         margin-top: 18px;
