@@ -341,9 +341,7 @@ main {
 .cta-inner {
     padding: 32px;
     color: #ffffff;
-    border: 1px solid #2e7d32;
     background-image:
-        linear-gradient(rgba(20, 30, 20, 0.65), rgba(20, 30, 20, 0.65)),
         url('./images/banner.png');
     background-size: cover;
     background-position: center;
