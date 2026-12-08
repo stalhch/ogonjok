@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Создать заказ</title>
+    <title>Заказ — Огонёк</title>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="./images/icon.png" type="image/png">
 </head>
@@ -41,73 +41,96 @@
             <p class="order-meta">Доставка по городу от 30 минут. Бесплатно от 1500 ₽, иначе 150 ₽.</p>
         </div>
 
-        <div class="order-form-wrap">
-            <div id="order-result" class="notice" style="display:none;"></div>
+        <!-- Начинается Vue-приложение -->
+        <div class="order-form-wrap" id="order-app">
+            
+            <!-- Уведомление об отправке -->
+            <div v-if="submitStatus.show" :class="['notice', submitStatus.type]">
+                {{ submitStatus.text }}
+            </div>
 
-            <nav class="cat-tabs" id="cat-tabs">
-                <button type="button" class="cat-tab active" data-cat="burgers">Бургеры</button>
-                <button type="button" class="cat-tab" data-cat="shaurma">Шаурма и роллы</button>
-                <button type="button" class="cat-tab" data-cat="snacks">Закуски</button>
-                <button type="button" class="cat-tab" data-cat="drinks">Напитки</button>
-                <button type="button" class="cat-tab" data-cat="desserts">Десерты</button>
+            <!-- Вкладки категорий -->
+            <nav class="cat-tabs">
+                <button type="button" class="cat-tab" :class="{ active: currentCat === 'burgers' }" @click="setCategory('burgers')">Бургеры</button>
+                <button type="button" class="cat-tab" :class="{ active: currentCat === 'shaurma' }" @click="setCategory('shaurma')">Шаурма и роллы</button>
+                <button type="button" class="cat-tab" :class="{ active: currentCat === 'snacks' }" @click="setCategory('snacks')">Закуски</button>
+                <button type="button" class="cat-tab" :class="{ active: currentCat === 'drinks' }" @click="setCategory('drinks')">Напитки</button>
+                <button type="button" class="cat-tab" :class="{ active: currentCat === 'desserts' }" @click="setCategory('desserts')">Десерты</button>
             </nav>
 
-            <div class="menu-picker" id="menu-picker"></div>
+            <!-- Список блюд -->
+            <div class="menu-picker">
+                <div class="pick-row" v-for="item in currentItems" :key="item.name">
+                    <img :src="'images/' + item.img" :alt="item.name">
+                    <div class="pick-info">
+                        <div class="pick-name">{{ item.name }}</div>
+                        <div class="pick-price">{{ item.price }} ₽</div>
+                    </div>
+                    <div class="pick-controls">
+                        <button type="button" class="qty-minus" @click="changeQty(item.name, -1)">−</button>
+                        <input type="text" readonly :value="cart[item.name] ? cart[item.name].qty : 0" class="qty-value">
+                        <button type="button" class="qty-plus" @click="changeQty(item.name, 1)">+</button>
+                    </div>
+                </div>
+            </div>
 
+            <!-- Корзина -->
             <div class="cart-box">
                 <div class="cart-head">
                     <h2>Корзина</h2>
-                    <span class="cart-count" id="cart-count">0 поз.</span>
+                    <span class="cart-count">{{ totalCount }} поз.</span>
                 </div>
 
-                <div id="cart-empty" class="cart-empty">Пока пусто. Добавьте позиции из меню выше.</div>
-                <div class="cart-items" id="cart-items"></div>
+                <div v-if="cartItems.length === 0" class="cart-empty">Пока пусто. Добавьте позиции из меню выше.</div>
+                
+                <div class="cart-items">
+                    <div class="cart-row" v-for="item in cartItems" :key="item.name">
+                        <div class="cart-name">{{ item.name }}</div>
+                        <div class="cart-qty">× {{ item.qty }}</div>
+                        <div class="cart-sum">{{ item.sum }} ₽</div>
+                    </div>
+                </div>
 
                 <div class="cart-total-row">
                     <span>Итого</span>
-                    <span id="cart-total">0 ₽</span>
+                    <span>{{ totalPrice }} ₽</span>
                 </div>
 
-                <button type="button" class="btn-link" id="cart-clear">Очистить корзину</button>
+                <button type="button" class="btn-link" @click="clearCart">Очистить корзину</button>
             </div>
 
-            <form id="order-form"
-                  action="https://api.web3forms.com/submit"
-                  method="POST"
-                  class="order-form">
-
-                <input type="hidden" name="access_key" value="c8a96537-a43e-41e2-a2fa-de406f54a09a">
-                <input type="hidden" name="subject" value="Новый заказ с сайта «Огонёк»">
-                <input type="hidden" name="from_name" value="Огонёк — сайт">
-                <input type="hidden" name="order_summary" id="order-summary" value="">
-                <input type="checkbox" name="botcheck" style="display:none;">
-
+            <!-- Форма отправки -->
+            <form @submit.prevent="submitOrder" class="order-form">
                 <h2>Контактные данные</h2>
 
                 <label class="field">
                     <span>Как вас зовут*</span>
-                    <input type="text" name="name" required placeholder="Иван">
+                    <input type="text" v-model="formData.name" required placeholder="Иван">
                 </label>
 
                 <label class="field">
                     <span>Телефон*</span>
-                    <input type="tel" name="phone" required placeholder="+7 (___) ___-__-__">
+                    <input type="tel" v-model="formData.phone" required placeholder="+7 (___) ___-__-__">
                 </label>
 
                 <label class="field">
                     <span>Адрес доставки</span>
-                    <input type="text" name="address" placeholder="Если нужна доставка">
+                    <input type="text" v-model="formData.address" placeholder="Если нужна доставка">
                 </label>
 
                 <label class="field">
                     <span>Комментарий</span>
-                    <textarea name="comment" rows="3" placeholder="Пожелания к заказу"></textarea>
+                    <textarea v-model="formData.comment" rows="3" placeholder="Пожелания к заказу"></textarea>
                 </label>
 
-                <button type="submit" class="btn-order" id="order-submit">Отправить заказ</button>
+                <button type="submit" class="btn-order" :disabled="isSubmitting">
+                    {{ isSubmitting ? 'Отправка...' : 'Отправить заказ' }}
+                </button>
                 <p class="auth-alt">Нажимая кнопку, вы соглашаетесь на обработку персональных данных.</p>
             </form>
         </div>
+        <!-- Конец Vue-приложения -->
+
     </div>
 </main>
 
@@ -138,8 +161,11 @@
     </div>
     <div class="footer-bottom">© «Огонёк», 2019–2026</div>
 </footer>
-    
+
+<!-- Подключение Vue.js и Supabase -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Подключение вашего скрипта -->
 <script src="script.js"></script>
 </body>
 </html>
