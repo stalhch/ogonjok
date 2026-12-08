@@ -672,10 +672,9 @@ main {
     margin-bottom: 14px;
     font-size: 14px;
     color: #1f2d1a;
-    border-left: 3px solid #2e7d32;
 }
-.notice.error { background: #fbeae3; color: #6b1e10; border-left-color: #a3301f; }
-.notice.success { background: #e8f5e9; color: #1f2d1a; border-left-color: #2e7d32; }
+.notice.error { background: #fbeae3; color: #6b1e10; }
+.notice.success { background: #e8f5e9; color: #1f2d1a;}
 
 .auth-alt {
     margin-top: 4px;
