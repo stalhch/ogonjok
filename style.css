@@ -64,7 +64,7 @@ h1, h2, h3, h4 {
     align-items: center;
 }
 
-.main-nav a {
+.main-nav a, #logout-btn {
     display: inline-block;
     padding: 10px 26px;
     color: #ffffff;
@@ -78,7 +78,7 @@ h1, h2, h3, h4 {
     letter-spacing: 0.3px;
 }
 
-.main-nav a:hover {
+.main-nav a:hover , #logout-btn:hover {
     background: #1b5e20;
     border-color: #1b5e20;
     color: #ffffff;
