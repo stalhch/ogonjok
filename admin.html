@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка - Огонёк</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключаем Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Простые стили для админки */
+        .admin-container { max-width: 1000px; margin: 40px auto; padding: 20px; }
+        .login-form { max-width: 300px; margin: 100px auto; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .login-form input { width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box; }
+        .order-card { background: #fff; padding: 15px; margin-bottom: 15px; border-left: 4px solid #2e7d32; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .order-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; }
+        .order-items { font-size: 14px; color: #555; white-space: pre-wrap; }
+        .hidden { display: none !important; }
+        .status-select { padding: 5px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="login-view" class="login-form">
+    <h2>Вход в админку</h2>
+    <input type="email" id="admin-email" placeholder="Email" autocomplete="username">
+    <input type="password" id="admin-password" placeholder="Пароль" autocomplete="current-password">
+    <button id="login-btn" class="btn-order" style="width:100%">Войти</button>
+    <p id="login-error" style="color:red; font-size:14px; margin-top:10px;"></p>
+</div>
+
+<div id="admin-view" class="admin-container hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h1>Управление заказами</h1>
+        <button id="logout-btn" class="btn-small">Выйти</button>
+    </div>
+    <div id="orders-list">
+        <!-- Сюда будут загружаться заказы -->
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = 'https://wwcvjrsypqydpgqetivp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_KBoYg4gzWegXBg50U51uKg_3pm7vmKm';
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginView = document.getElementById('login-view');
+    const adminView = document.getElementById('admin-view');
+    const loginBtn = document.getElementById('login-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const loginError = document.getElementById('login-error');
+    const ordersList = document.getElementById('orders-list');
+
+    async function checkSession() {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (session) showAdmin();
+        else showLogin();
+    }
+
+    function showAdmin() {
+        loginView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        loadOrders();
+    }
+
+    function showLogin() {
+        loginView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+    }
+
+    loginBtn.addEventListener('click', async () => {
+        const email = document.getElementById('admin-email').value;
+        const password = document.getElementById('admin-password').value;
+        loginError.textContent = '';
+
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) loginError.textContent = error.message;
+        else showAdmin();
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+        await supabaseClient.auth.signOut();
+        showLogin();
+    });
+
+    async function loadOrders() {
+        ordersList.innerHTML = '<p>Загрузка...</p>';
+
+        const { data: orders, error } = await supabaseClient
+            .from('orders')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            ordersList.innerHTML = `<p style="color:red">Ошибка: ${error.message}</p>`;
+            return;
+        }
+        if (!orders || orders.length === 0) {
+            ordersList.innerHTML = '<p>Заказов пока нет.</p>';
+            return;
+        }
+        // ... рендер (как в предыдущем ответе) ...
+    }
+
+    checkSession();
+</script>
+</body>
+</html>
