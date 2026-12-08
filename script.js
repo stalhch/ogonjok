@@ -203,8 +203,16 @@ document.addEventListener('DOMContentLoaded', function () {
     renderPicker();
     renderCart();
 
-    // ---------- 4. Отправка формы ----------
-    orderForm.addEventListener('submit', function (event) {
+    // ---------- 4. Отправка формы и сохранение в Supabase ----------
+    
+    // Инициализация клиента Supabase для сохранения заказов
+    var supabaseClient = supabase.createClient(
+        'https://wwcvjrsypqydpgqetivp.supabase.co',
+        'sb_publishable_KBoYg4gzWegXBg50U51uKg_3pm7vmKm'
+    );
+
+    // Делаем функцию асинхронной для await
+    orderForm.addEventListener('submit', async function (event) {
         event.preventDefault();
 
         if (Object.keys(cart).length === 0) {
@@ -216,13 +224,44 @@ document.addEventListener('DOMContentLoaded', function () {
 
         orderResultEl.style.display = 'block';
         orderResultEl.className = 'notice';
-        orderResultEl.textContent = 'Отправляем…';
+        orderResultEl.textContent = 'Отправляем...';
 
         var submitBtn = orderForm.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
 
         var data = new FormData(orderForm);
 
+        // 1. Считаем итого и готовим данные для БД
+        var total = 0;
+        var itemsForDb = {};
+        Object.keys(cart).forEach(function(name) {
+            itemsForDb[name] = { qty: cart[name].qty, price: cart[name].price };
+            total += cart[name].price * cart[name].qty;
+        });
+
+        // 2. Сохраняем в Supabase
+        try {
+            var dbResult = await supabaseClient.from('orders').insert({
+                customer_name: data.get('name'),
+                phone: data.get('phone'),
+                address: data.get('address') || null,
+                comment: data.get('comment') || null,
+                items: itemsForDb,
+                total_price: total
+            });
+
+            if (dbResult.error) {
+                throw dbResult.error;
+            }
+        } catch (dbErr) {
+            console.error('Ошибка БД Supabase:', dbErr);
+            orderResultEl.className = 'notice error';
+            orderResultEl.textContent = 'Не удалось сохранить заказ в базе данных.';
+            submitBtn.disabled = false;
+            return; // Прерываем отправку, если не сохранилось в БД
+        }
+
+        // 3. Отправляем уведомление в Web3Forms (старая логика)
         fetch(orderForm.action, {
             method: 'POST',
             body: data,
@@ -240,12 +279,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 renderCart();
             } else {
                 orderResultEl.className = 'notice error';
-                orderResultEl.textContent = 'Не удалось отправить заказ. Попробуйте позже.';
+                orderResultEl.textContent = 'Заказ сохранен, но не удалось отправить уведомление. Попробуйте позже.';
             }
         })
         .catch(function () {
             orderResultEl.className = 'notice error';
-            orderResultEl.textContent = 'Не удалось отправить заказ. Проверьте соединение.';
+            orderResultEl.textContent = 'Заказ сохранен в БД, но уведомление не отправлено. Проверьте соединение.';
         })
         .finally(function () {
             submitBtn.disabled = false;
