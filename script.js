@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
-
-    // ---------- 1. Мобильное меню ----------
+    // ---------- 1. Мобильное меню (ванильный JS) ----------
     var burger = document.getElementById('burger');
     var nav = document.getElementById('main-nav');
     if (burger && nav) {
@@ -16,278 +15,190 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ---------- 2. Активный пункт навигации ----------
+    // ---------- 2. Активный пункт навигации (ванильный JS) ----------
     var current = window.location.pathname.split('/').pop() || 'index.html';
     document.querySelectorAll('.main-nav a').forEach(function (link) {
         if (link.getAttribute('href') === current) link.classList.add('active');
     });
 
-    // ---------- 3. Меню и корзина на contacts.html ----------
-    var picker = document.getElementById('menu-picker');
-    if (!picker) return;
+    // ---------- 3. Vue.js Приложение для заказа (contacts.html) ----------
+    var appContainer = document.getElementById('order-app');
+    if (!appContainer) return; // Если мы не на странице заказа, дальше не идем
 
-    var catalog = {
-        burgers: [
-            { name: 'Классический бургер', price: 290, img: 'burger-classic.jpg' },
-            { name: 'Угольный бургер',     price: 340, img: 'burger-ugol.jpg' },
-            { name: 'Куриный бургер',      price: 270, img: 'burger-chicken.jpg' },
-            { name: 'Чизбургер',           price: 310, img: 'burger-cheese.jpg' }
-        ],
-        shaurma: [
-            { name: 'Шаурма с курицей',    price: 260, img: 'shaurma-chicken.jpg' },
-            { name: 'Шаурма с говядиной',  price: 310, img: 'shaurma-beef.jpg' },
-            { name: 'Ролл «Цезарь»',       price: 280, img: 'roll-caesar.jpg' },
-            { name: 'Ролл с лососем',      price: 350, img: 'roll-salmon.jpg' }
-        ],
-        snacks: [
-            { name: 'Картофель фри',            price: 150, img: 'fries.jpg' },
-            { name: 'Картофель по-деревенски',  price: 170, img: 'potato-wedges.jpg' },
-            { name: 'Луковые кольца',           price: 160, img: 'onion-rings.jpg' },
-            { name: 'Наггетсы, 6 шт',           price: 190, img: 'nuggets.jpg' },
-            { name: 'Сырные палочки',           price: 210, img: 'cheese-sticks.jpg' }
-        ],
-        drinks: [
-            { name: 'Лимонад «Цитрус»',  price: 180, img: 'lemonade-citrus.jpg' },
-            { name: 'Лимонад «Ягода»',   price: 190, img: 'lemonade-berry.jpg' },
-            { name: 'Молочный коктейль', price: 210, img: 'milkshake.jpg' },
-            { name: 'Американо',         price: 120, img: 'americano.jpg' },
-            { name: 'Капучино',          price: 160, img: 'cappuccino.jpg' },
-            { name: 'Латте',             price: 180, img: 'latte.jpg' }
-        ],
-        desserts: [
-            { name: 'Чизкейк',   price: 220, img: 'cheesecake.jpg' },
-            { name: 'Брауни',    price: 200, img: 'brownie.jpg' },
-            { name: 'Мороженое', price: 120, img: 'ice-cream.jpg' },
-            { name: 'Маффин',    price: 150, img: 'muffin.jpg' }
-        ]
-    };
+    const { createApp, ref, computed } = Vue;
 
-    var CART_KEY = 'ogonjok_cart';
-    var cart = {};
-    try {
-        cart = JSON.parse(localStorage.getItem(CART_KEY)) || {};
-    } catch (e) {
-        cart = {};
-    }
-
-    var currentCat = 'burgers';
-    var pickerEl       = document.getElementById('menu-picker');
-    var cartItemsEl    = document.getElementById('cart-items');
-    var cartCountEl    = document.getElementById('cart-count');
-    var cartTotalEl    = document.getElementById('cart-total');
-    var cartEmptyEl    = document.getElementById('cart-empty');
-    var orderSummaryEl = document.getElementById('order-summary');
-    var orderResultEl  = document.getElementById('order-result');
-    var orderForm      = document.getElementById('order-form');
-    var catTabs        = document.querySelectorAll('.cat-tab');
-
-    function renderPicker() {
-        var items = catalog[currentCat] || [];
-        pickerEl.innerHTML = items.map(function (item) {
-            var inCart = cart[item.name] ? cart[item.name].qty : 0;
-            return (
-                '<div class="pick-row">' +
-                    '<img src="images/' + item.img + '" alt="' + item.name + '">' +
-                    '<div class="pick-info">' +
-                        '<div class="pick-name">' + item.name + '</div>' +
-                        '<div class="pick-price">' + item.price + ' ₽</div>' +
-                    '</div>' +
-                    '<div class="pick-controls">' +
-                        '<button type="button" class="qty-minus" data-name="' + item.name + '">−</button>' +
-                        '<input type="text" readonly value="' + inCart + '" class="qty-value">' +
-                        '<button type="button" class="qty-plus" data-name="' + item.name + '">+</button>' +
-                    '</div>' +
-                '</div>'
+    const app = createApp({
+        setup() {
+            // Инициализация клиента Supabase
+            const supabaseClient = supabase.createClient(
+                'https://wwcvjrsypqydpgqetivp.supabase.co',
+                'sb_publishable_KBoYg4gzWegXBg50U51uKg_3pm7vmKm'
             );
-        }).join('');
 
-        pickerEl.querySelectorAll('.qty-plus').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                changeQty(btn.getAttribute('data-name'), 1);
-            });
-        });
-        pickerEl.querySelectorAll('.qty-minus').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                changeQty(btn.getAttribute('data-name'), -1);
-            });
-        });
-    }
+            // Каталог товаров
+            const catalog = {
+                burgers: [
+                    { name: 'Классический бургер', price: 290, img: 'burger-classic.jpg' },
+                    { name: 'Угольный бургер',     price: 340, img: 'burger-ugol.jpg' },
+                    { name: 'Куриный бургер',      price: 270, img: 'burger-chicken.jpg' },
+                    { name: 'Чизбургер',           price: 310, img: 'burger-cheese.jpg' }
+                ],
+                shaurma: [
+                    { name: 'Шаурма с курицей',    price: 260, img: 'shaurma-chicken.jpg' },
+                    { name: 'Шаурма с говядиной',  price: 310, img: 'shaurma-beef.jpg' },
+                    { name: 'Ролл «Цезарь»',       price: 280, img: 'roll-caesar.jpg' },
+                    { name: 'Ролл с лососем',      price: 350, img: 'roll-salmon.jpg' }
+                ],
+                snacks: [
+                    { name: 'Картофель фри',            price: 150, img: 'fries.jpg' },
+                    { name: 'Картофель по-деревенски',  price: 170, img: 'potato-wedges.jpg' },
+                    { name: 'Луковые кольца',           price: 160, img: 'onion-rings.jpg' },
+                    { name: 'Наггетсы, 6 шт',           price: 190, img: 'nuggets.jpg' },
+                    { name: 'Сырные палочки',           price: 210, img: 'cheese-sticks.jpg' }
+                ],
+                drinks: [
+                    { name: 'Лимонад «Цитрус»',  price: 180, img: 'lemonade-citrus.jpg' },
+                    { name: 'Лимонад «Ягода»',   price: 190, img: 'lemonade-berry.jpg' },
+                    { name: 'Молочный коктейль', price: 210, img: 'milkshake.jpg' },
+                    { name: 'Американо',         price: 120, img: 'americano.jpg' },
+                    { name: 'Капучино',          price: 160, img: 'cappuccino.jpg' },
+                    { name: 'Латте',             price: 180, img: 'latte.jpg' }
+                ],
+                desserts: [
+                    { name: 'Чизкейк',   price: 220, img: 'cheesecake.jpg' },
+                    { name: 'Брауни',    price: 200, img: 'brownie.jpg' },
+                    { name: 'Мороженое', price: 120, img: 'ice-cream.jpg' },
+                    { name: 'Маффин',    price: 150, img: 'muffin.jpg' }
+                ]
+            };
 
-    function findItem(name) {
-        for (var cat in catalog) {
-            for (var i = 0; i < catalog[cat].length; i++) {
-                if (catalog[cat][i].name === name) return catalog[cat][i];
+            // Реактивные переменные
+            const currentCat = ref('burgers');
+            
+            // Загружаем корзину из LocalStorage или создаем пустую
+            let savedCart = {};
+            try {
+                savedCart = JSON.parse(localStorage.getItem('ogonjok_cart')) || {};
+            } catch (e) {
+                savedCart = {};
             }
-        }
-        return null;
-    }
+            const cart = ref(savedCart);
 
-    function changeQty(name, delta) {
-        var item = findItem(name);
-        if (!item) return;
+            const isSubmitting = ref(false);
+            const submitStatus = ref({ show: false, type: '', text: '' });
+            const formData = ref({ name: '', phone: '', address: '', comment: '' });
 
-        var entry = cart[name] || { qty: 0, price: item.price };
-        entry.qty += delta;
+            // Вычисляемые свойства (Vue сам пересчитывает их при изменении данных)
+            const currentItems = computed(() => catalog[currentCat.value] || []);
 
-        if (entry.qty <= 0) {
-            delete cart[name];
-        } else {
-            cart[name] = entry;
-        }
-
-        saveCart();
-        renderPicker();
-        renderCart();
-    }
-
-    function saveCart() {
-        try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
-    }
-
-    function renderCart() {
-        var names = Object.keys(cart);
-        var count = 0;
-        var total = 0;
-        var html = '';
-
-        names.forEach(function (name) {
-            var row = cart[name];
-            var sum = row.price * row.qty;
-            count += row.qty;
-            total += sum;
-            html +=
-                '<div class="cart-row">' +
-                    '<div class="cart-name">' + name + '</div>' +
-                    '<div class="cart-qty">× ' + row.qty + '</div>' +
-                    '<div class="cart-sum">' + sum + ' ₽</div>' +
-                '</div>';
-        });
-
-        cartItemsEl.innerHTML = html;
-        cartCountEl.textContent = count + ' шт.';
-        cartTotalEl.textContent = total + ' ₽';
-        cartEmptyEl.style.display = names.length === 0 ? 'block' : 'none';
-
-        if (names.length === 0) {
-            orderSummaryEl.value = '';
-        } else {
-            var lines = [];
-            names.forEach(function (name) {
-                lines.push(name + ' × ' + cart[name].qty + ' = ' + (cart[name].price * cart[name].qty) + ' ₽');
-            });
-            lines.push('—');
-            lines.push('Итого: ' + total + ' ₽');
-            orderSummaryEl.value = lines.join('\n');
-        }
-    }
-
-    catTabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            catTabs.forEach(function (t) { t.classList.remove('active'); });
-            tab.classList.add('active');
-            currentCat = tab.getAttribute('data-cat');
-            renderPicker();
-        });
-    });
-
-    var clearBtn = document.getElementById('cart-clear');
-    if (clearBtn) {
-        clearBtn.addEventListener('click', function () {
-            cart = {};
-            saveCart();
-            renderPicker();
-            renderCart();
-        });
-    }
-
-    renderPicker();
-    renderCart();
-
-    // ---------- 4. Отправка формы и сохранение в Supabase ----------
-    
-    // Инициализация клиента Supabase для сохранения заказов
-    var supabaseClient = supabase.createClient(
-        'https://wwcvjrsypqydpgqetivp.supabase.co',
-        'sb_publishable_KBoYg4gzWegXBg50U51uKg_3pm7vmKm'
-    );
-
-    // Делаем функцию асинхронной для await
-    orderForm.addEventListener('submit', async function (event) {
-        event.preventDefault();
-
-        if (Object.keys(cart).length === 0) {
-            orderResultEl.style.display = 'block';
-            orderResultEl.className = 'notice error';
-            orderResultEl.textContent = 'Добавьте хотя бы одну позицию в корзину.';
-            return;
-        }
-
-        orderResultEl.style.display = 'block';
-        orderResultEl.className = 'notice';
-        orderResultEl.textContent = 'Отправляем...';
-
-        var submitBtn = orderForm.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-
-        var data = new FormData(orderForm);
-
-        // 1. Считаем итого и готовим данные для БД
-        var total = 0;
-        var itemsForDb = {};
-        Object.keys(cart).forEach(function(name) {
-            itemsForDb[name] = { qty: cart[name].qty, price: cart[name].price };
-            total += cart[name].price * cart[name].qty;
-        });
-
-        // 2. Сохраняем в Supabase
-        try {
-            var dbResult = await supabaseClient.from('orders').insert({
-                customer_name: data.get('name'),
-                phone: data.get('phone'),
-                address: data.get('address') || null,
-                comment: data.get('comment') || null,
-                items: itemsForDb,
-                total_price: total
+            const cartItems = computed(() => {
+                return Object.keys(cart.value).map(name => {
+                    const item = cart.value[name];
+                    return { name, qty: item.qty, price: item.price, sum: item.qty * item.price };
+                });
             });
 
-            if (dbResult.error) {
-                throw dbResult.error;
-            }
-        } catch (dbErr) {
-            console.error('Ошибка БД Supabase:', dbErr);
-            orderResultEl.className = 'notice error';
-            orderResultEl.textContent = 'Не удалось сохранить заказ в базе данных.';
-            submitBtn.disabled = false;
-            return; // Прерываем отправку, если не сохранилось в БД
-        }
+            const totalPrice = computed(() => {
+                return cartItems.value.reduce((sum, item) => sum + item.sum, 0);
+            });
 
-        // 3. Отправляем уведомление в Web3Forms (старая логика)
-        fetch(orderForm.action, {
-            method: 'POST',
-            body: data,
-            headers: { 'Accept': 'application/json' }
-        })
-        .then(function (response) { return response.json(); })
-        .then(function (json) {
-            if (json.success) {
-                orderResultEl.className = 'notice success';
-                orderResultEl.textContent = 'Заказ принят. Мы свяжемся с вами в ближайшее время.';
-                orderForm.reset();
-                cart = {};
+            const totalCount = computed(() => {
+                return cartItems.value.reduce((sum, item) => sum + item.qty, 0);
+            });
+
+            // Методы
+            const setCategory = (cat) => {
+                currentCat.value = cat;
+            };
+
+            const changeQty = (itemName, delta) => {
+                let item = null;
+                for (const cat in catalog) {
+                    const found = catalog[cat].find(i => i.name === itemName);
+                    if (found) { item = found; break; }
+                }
+                if (!item) return;
+
+                const newCart = { ...cart.value };
+                if (!newCart[itemName]) {
+                    newCart[itemName] = { qty: 0, price: item.price };
+                }
+                
+                newCart[itemName].qty += delta;
+
+                if (newCart[itemName].qty <= 0) {
+                    delete newCart[itemName];
+                }
+                
+                cart.value = newCart;
                 saveCart();
-                renderPicker();
-                renderCart();
-            } else {
-                orderResultEl.className = 'notice error';
-                orderResultEl.textContent = 'Заказ сохранен, но не удалось отправить уведомление. Попробуйте позже.';
-            }
-        })
-        .catch(function () {
-            orderResultEl.className = 'notice error';
-            orderResultEl.textContent = 'Заказ сохранен в БД, но уведомление не отправлено. Проверьте соединение.';
-        })
-        .finally(function () {
-            submitBtn.disabled = false;
-        });
+            };
+
+            const saveCart = () => {
+                try {
+                    localStorage.setItem('ogonjok_cart', JSON.stringify(cart.value));
+                } catch (e) {}
+            };
+
+            const clearCart = () => {
+                cart.value = {};
+                saveCart();
+            };
+
+            const submitOrder = async () => {
+                if (Object.keys(cart.value).length === 0) {
+                    submitStatus.value = { show: true, type: 'error', text: 'Добавьте хотя бы одну позицию в корзину.' };
+                    return;
+                }
+
+                isSubmitting.value = true;
+                submitStatus.value = { show: true, type: '', text: 'Отправляем...' };
+
+                try {
+                    // 1. Сохраняем заказ в Supabase
+                    const { error } = await supabaseClient.from('orders').insert({
+                        customer_name: formData.value.name,
+                        phone: formData.value.phone,
+                        address: formData.value.address || null,
+                        comment: formData.value.comment || null,
+                        items: cart.value, // Сохраняем объект корзины
+                        total_price: totalPrice.value
+                    });
+
+                    if (error) throw error;
+
+                    // 2. Успех
+                    submitStatus.value = { show: true, type: 'success', text: 'Заказ принят. Мы свяжемся с вами!' };
+                    formData.value = { name: '', phone: '', address: '', comment: '' };
+                    clearCart();
+
+                } catch (err) {
+                    console.error('Ошибка БД Supabase:', err);
+                    submitStatus.value = { show: true, type: 'error', text: 'Не удалось сохранить заказ. Попробуйте позже.' };
+                } finally {
+                    isSubmitting.value = false;
+                }
+            };
+
+            // Возвращаем всё, что должно быть доступно в HTML
+            return {
+                currentCat,
+                currentItems,
+                cart,
+                cartItems,
+                totalPrice,
+                totalCount,
+                setCategory,
+                changeQty,
+                clearCart,
+                formData,
+                isSubmitting,
+                submitStatus,
+                submitOrder
+            };
+        }
     });
+
+    // Монтируем приложение
+    app.mount('#order-app');
 });
