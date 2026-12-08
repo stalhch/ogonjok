@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админка - Огонёк</title>
     <link rel="stylesheet" href="style.css">
     <!-- Подключаем Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        /* Простые стили для админки */
         .admin-container { max-width: 1000px; margin: 40px auto; padding: 20px; }
         .login-form { max-width: 300px; margin: 100px auto; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
         .login-form input { width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box; }
@@ -39,11 +39,14 @@
 </div>
 
 <script>
+    // ---------- Конфигурация Supabase ----------
+    // Публичный ключ (Publishable / anon). НЕ используйте здесь secret key!
     const SUPABASE_URL = 'https://wwcvjrsypqydpgqetivp.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_KBoYg4gzWegXBg50U51uKg_3pm7vmKm';
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    // ---------- DOM ----------
     const loginView = document.getElementById('login-view');
     const adminView = document.getElementById('admin-view');
     const loginBtn = document.getElementById('login-btn');
@@ -51,6 +54,7 @@
     const loginError = document.getElementById('login-error');
     const ordersList = document.getElementById('orders-list');
 
+    // ---------- Проверка сессии ----------
     async function checkSession() {
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session) showAdmin();
@@ -68,21 +72,34 @@
         adminView.classList.add('hidden');
     }
 
+    // ---------- Вход ----------
     loginBtn.addEventListener('click', async () => {
-        const email = document.getElementById('admin-email').value;
+        const email = document.getElementById('admin-email').value.trim();
         const password = document.getElementById('admin-password').value;
         loginError.textContent = '';
 
+        if (!email || !password) {
+            loginError.textContent = 'Введите email и пароль.';
+            return;
+        }
+
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) loginError.textContent = error.message;
-        else showAdmin();
+
+        if (error) {
+            console.log('Auth error:', error.code, error.message);
+            loginError.textContent = error.message;
+        } else {
+            showAdmin();
+        }
     });
 
+    // ---------- Выход ----------
     logoutBtn.addEventListener('click', async () => {
         await supabaseClient.auth.signOut();
         showLogin();
     });
 
+    // ---------- Загрузка и рендер заказов ----------
     async function loadOrders() {
         ordersList.innerHTML = '<p>Загрузка...</p>';
 
@@ -95,13 +112,71 @@
             ordersList.innerHTML = `<p style="color:red">Ошибка: ${error.message}</p>`;
             return;
         }
+
         if (!orders || orders.length === 0) {
             ordersList.innerHTML = '<p>Заказов пока нет.</p>';
             return;
         }
-        // ... рендер (как в предыдущем ответе) ...
+
+        ordersList.innerHTML = orders.map(function (order) {
+            var date = new Date(order.created_at).toLocaleString('ru-RU');
+
+            // items хранится как объект { "Название блюда": { qty, price } }
+            var itemsHtml = '';
+            if (order.items && typeof order.items === 'object') {
+                itemsHtml = Object.keys(order.items).map(function (name) {
+                    var it = order.items[name];
+                    var sum = it.price * it.qty;
+                    return name + ' × ' + it.qty + ' = ' + sum + ' ₽';
+                }).join('<br>');
+            } else if (typeof order.items === 'string') {
+                itemsHtml = order.items;
+            }
+
+            return '' +
+            '<div class="order-card">' +
+                '<div class="order-header">' +
+                    '<span>Заказ #' + order.id + ' — ' + date + '</span>' +
+                    '<span style="color:#2e7d32;">' + order.total_price + ' ₽</span>' +
+                '</div>' +
+                '<div><strong>Клиент:</strong> ' + (order.customer_name || '—') + ', ' + (order.phone || '—') + '</div>' +
+                '<div><strong>Адрес:</strong> ' + (order.address || 'Самовывоз') + '</div>' +
+                '<div><strong>Комментарий:</strong> ' + (order.comment || '—') + '</div>' +
+                '<div class="order-items" style="margin-top:10px; padding-top:10px; border-top:1px solid #eee;">' +
+                    itemsHtml +
+                '</div>' +
+                '<div style="margin-top:10px;">' +
+                    '<label>Статус: ' +
+                        '<select class="status-select" data-id="' + order.id + '">' +
+                            '<option value="new"' + (order.status === 'new' ? ' selected' : '') + '>Новый</option>' +
+                            '<option value="processing"' + (order.status === 'processing' ? ' selected' : '') + '>В работе</option>' +
+                            '<option value="done"' + (order.status === 'done' ? ' selected' : '') + '>Выполнен</option>' +
+                            '<option value="cancelled"' + (order.status === 'cancelled' ? ' selected' : '') + '>Отменён</option>' +
+                        '</select>' +
+                    '</label>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        // Обработчики смены статуса
+        document.querySelectorAll('.status-select').forEach(function (select) {
+            select.addEventListener('change', async function (e) {
+                var id = e.target.getAttribute('data-id');
+                var newStatus = e.target.value;
+
+                var res = await supabaseClient
+                    .from('orders')
+                    .update({ status: newStatus })
+                    .eq('id', id);
+
+                if (res.error) {
+                    alert('Не удалось обновить статус: ' + res.error.message);
+                }
+            });
+        });
     }
 
+    // ---------- Старт ----------
     checkSession();
 </script>
 </body>
